@@ -1,0 +1,2178 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>ClosetLog · 穿搭管家</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════
+   DESIGN TOKENS
+════════════════════════════════════ */
+:root {
+  --bg:         #0e0e12;
+  --surf1:      #16161c;
+  --surf2:      #1e1e26;
+  --surf3:      #26262f;
+  --surf4:      #2e2e38;
+  --border:     rgba(255,255,255,0.07);
+  --border2:    rgba(255,255,255,0.12);
+  --accent:     #c8a97e;
+  --accent2:    #e8c99e;
+  --accent-rgb: 200,169,126;
+  --accent-dim: rgba(200,169,126,0.12);
+  --accent-mid: rgba(200,169,126,0.25);
+  --green:      #7ec8a0;
+  --orange:     #e8a06e;
+  --red:        #e87e7e;
+  --blue:       #7eaee8;
+  --text:       #f0ede8;
+  --text2:      #9b9691;
+  --text3:      #5a5855;
+  --radius:     18px;
+  --radius-sm:  12px;
+  --radius-xs:  8px;
+  --shadow:     0 8px 32px rgba(0,0,0,0.4);
+  --font-serif: 'Playfair Display', serif;
+  --font-sans:  'DM Sans', sans-serif;
+}
+
+/* ════════════════════════════════════
+   RESET & BASE
+════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 15px; -webkit-tap-highlight-color: transparent; }
+body {
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+button { font-family: var(--font-sans); cursor: pointer; border: none; background: none; color: inherit; }
+input, select, textarea { font-family: var(--font-sans); }
+a { color: inherit; text-decoration: none; }
+img { display: block; max-width: 100%; }
+
+/* ════════════════════════════════════
+   LAYOUT SHELL
+════════════════════════════════════ */
+.app-shell {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  background: var(--bg);
+}
+
+/* Ambient glow */
+.app-shell::before {
+  content: '';
+  position: fixed;
+  top: -20%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 500px;
+  height: 400px;
+  background: radial-gradient(ellipse, rgba(200,169,126,0.06) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ════════════════════════════════════
+   STATUS BAR (decorative)
+════════════════════════════════════ */
+.status-bar {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  flex-shrink: 0;
+  position: relative;
+  z-index: 10;
+}
+.status-icons { display: flex; gap: 6px; align-items: center; }
+
+/* ════════════════════════════════════
+   MAIN CONTENT
+════════════════════════════════════ */
+.main-content {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-bottom: 90px;
+  position: relative;
+  z-index: 1;
+}
+.main-content::-webkit-scrollbar { display: none; }
+
+/* ════════════════════════════════════
+   VIEWS (pages)
+════════════════════════════════════ */
+.view { display: none; animation: viewIn 0.25s ease both; }
+.view.active { display: block; }
+@keyframes viewIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ════════════════════════════════════
+   BOTTOM TAB BAR
+════════════════════════════════════ */
+.tab-bar {
+  position: fixed;
+  bottom: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 480px;
+  height: 72px;
+  background: rgba(14,14,18,0.95);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border-top: 1px solid var(--border2);
+  display: flex;
+  align-items: flex-start;
+  padding-top: 10px;
+  z-index: 100;
+}
+.tab-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+  padding: 2px 0;
+  transition: opacity 0.15s;
+}
+.tab-item:active { opacity: 0.7; }
+.tab-icon {
+  width: 26px; height: 26px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text3);
+  transition: color 0.2s, transform 0.2s;
+}
+.tab-item.active .tab-icon { color: var(--accent); }
+.tab-item.active .tab-icon svg { transform: scale(1.1); }
+.tab-label {
+  font-size: 9px; font-weight: 500;
+  color: var(--text3);
+  transition: color 0.2s;
+}
+.tab-item.active .tab-label { color: var(--accent); font-weight: 600; }
+
+/* ════════════════════════════════════
+   NAV HEADER
+════════════════════════════════════ */
+.nav-header {
+  padding: 4px 20px 12px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  position: relative;
+  z-index: 5;
+}
+.nav-title {
+  font-family: var(--font-serif);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.5px;
+}
+.nav-btn {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  background: var(--accent-dim);
+  border: 1px solid var(--accent-mid);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--accent);
+  font-size: 18px;
+  font-weight: 300;
+  transition: background 0.15s, transform 0.15s;
+}
+.nav-btn:active { background: var(--accent-mid); transform: scale(0.95); }
+
+/* ════════════════════════════════════
+   COMMON CARDS
+════════════════════════════════════ */
+.card {
+  background: var(--surf2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.card-pad { padding: 16px; }
+
+.section-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0 20px 10px;
+}
+.section-title { font-size: 14px; font-weight: 600; }
+.section-link { font-size: 11px; color: var(--accent); font-weight: 500; cursor: pointer; }
+
+/* ════════════════════════════════════
+   TAGS / PILLS
+════════════════════════════════════ */
+.pill {
+  display: inline-flex; align-items: center;
+  padding: 5px 12px;
+  border-radius: 100px;
+  font-size: 11px; font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.15s;
+  border: 1px solid transparent;
+}
+.pill-active { background: var(--accent); color: #1a1408; font-weight: 700; }
+.pill-inactive { background: var(--surf2); border-color: var(--border); color: var(--text2); }
+.pill-inactive:hover { border-color: var(--accent-mid); color: var(--accent); }
+.pill-accent { background: var(--accent-dim); border-color: var(--accent-mid); color: var(--accent); }
+.pill-green  { background: rgba(126,200,160,0.1); border-color: rgba(126,200,160,0.2); color: var(--green); }
+.pill-orange { background: rgba(232,160,110,0.1); border-color: rgba(232,160,110,0.2); color: var(--orange); }
+.pill-red    { background: rgba(232,126,126,0.1); border-color: rgba(232,126,126,0.2); color: var(--red); }
+
+.scroll-pills {
+  display: flex; gap: 8px;
+  padding: 0 16px 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.scroll-pills::-webkit-scrollbar { display: none; }
+
+/* ════════════════════════════════════
+   SEARCH BAR
+════════════════════════════════════ */
+.search-wrap {
+  margin: 0 16px 12px;
+  background: var(--surf2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
+  display: flex; align-items: center; gap: 8px;
+  transition: border-color 0.2s;
+}
+.search-wrap:focus-within { border-color: var(--accent-mid); }
+.search-wrap svg { color: var(--text3); flex-shrink: 0; }
+.search-input {
+  flex: 1; background: none; border: none; outline: none;
+  font-size: 13px; color: var(--text);
+  caret-color: var(--accent);
+}
+.search-input::placeholder { color: var(--text3); }
+
+/* ════════════════════════════════════
+   FORM ELEMENTS
+════════════════════════════════════ */
+.form-section {
+  margin: 0 16px 12px;
+}
+.form-section-label {
+  font-size: 10px; color: var(--text3);
+  letter-spacing: 1.5px; text-transform: uppercase;
+  margin-bottom: 6px; padding-left: 4px;
+}
+.form-group {
+  background: var(--surf2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.form-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  min-height: 46px;
+}
+.form-row:last-child { border-bottom: none; }
+.form-label { font-size: 13px; color: var(--text); }
+.form-value { font-size: 12px; color: var(--text2); }
+.form-input {
+  flex: 1; background: none; border: none; outline: none;
+  font-size: 13px; color: var(--text); text-align: right;
+  caret-color: var(--accent);
+}
+.form-input::placeholder { color: var(--text3); }
+.form-chevron { font-size: 12px; color: var(--text3); margin-left: 6px; }
+
+/* Toggle */
+.toggle {
+  width: 40px; height: 22px;
+  border-radius: 11px;
+  position: relative; cursor: pointer;
+  transition: background 0.2s;
+  flex-shrink: 0;
+}
+.toggle.on  { background: var(--accent); }
+.toggle.off { background: var(--surf4); border: 1px solid var(--border2); }
+.toggle-knob {
+  width: 18px; height: 18px; background: white;
+  border-radius: 50%; position: absolute; top: 2px;
+  transition: left 0.2s;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+}
+.toggle.on  .toggle-knob { left: 20px; }
+.toggle.off .toggle-knob { left: 1px; }
+
+/* ════════════════════════════════════
+   MODALS / SHEETS
+════════════════════════════════════ */
+.sheet-overlay {
+  position: fixed; inset: 0; z-index: 200;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(4px);
+  display: none; align-items: flex-end; justify-content: center;
+}
+.sheet-overlay.open { display: flex; animation: overlayIn 0.2s ease; }
+@keyframes overlayIn { from { opacity: 0; } to { opacity: 1; } }
+
+.sheet {
+  width: 100%; max-width: 480px;
+  background: var(--surf1);
+  border-radius: 24px 24px 0 0;
+  border: 1px solid var(--border2);
+  border-bottom: none;
+  max-height: 90dvh;
+  display: flex; flex-direction: column;
+  animation: sheetUp 0.3s cubic-bezier(0.32,0.72,0,1);
+}
+@keyframes sheetUp {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}
+
+.sheet-handle {
+  width: 36px; height: 4px;
+  background: var(--surf4);
+  border-radius: 2px;
+  margin: 10px auto 0;
+  flex-shrink: 0;
+}
+.sheet-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 20px 8px;
+  flex-shrink: 0;
+}
+.sheet-title { font-family: var(--font-serif); font-size: 18px; font-weight: 600; }
+.sheet-cancel { font-size: 14px; color: var(--accent); cursor: pointer; }
+.sheet-save   { font-size: 14px; font-weight: 600; color: var(--accent); cursor: pointer; }
+.sheet-save.dim { opacity: 0.3; pointer-events: none; }
+.sheet-body {
+  flex: 1; overflow-y: auto; scrollbar-width: none;
+  padding-bottom: 20px;
+}
+.sheet-body::-webkit-scrollbar { display: none; }
+
+/* ════════════════════════════════════
+   TOAST
+════════════════════════════════════ */
+.toast {
+  position: fixed; top: 60px; left: 50%; transform: translateX(-50%) translateY(-8px);
+  background: var(--surf3); border: 1px solid var(--border2);
+  color: var(--text); font-size: 13px; font-weight: 500;
+  padding: 9px 18px; border-radius: 100px;
+  box-shadow: var(--shadow);
+  z-index: 999; pointer-events: none;
+  opacity: 0; transition: opacity 0.2s, transform 0.2s;
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ════════════════════════════════════
+   EMPTY STATE
+════════════════════════════════════ */
+.empty-state {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 12px;
+  padding: 60px 20px; text-align: center;
+  color: var(--text3);
+}
+.empty-icon { font-size: 52px; opacity: 0.5; }
+.empty-title { font-size: 16px; font-weight: 500; color: var(--text2); }
+.empty-sub   { font-size: 13px; }
+
+/* ════════════════════════════════════
+   HOME SCREEN
+════════════════════════════════════ */
+.home-header {
+  padding: 4px 20px 14px;
+  display: flex; align-items: flex-end; justify-content: space-between;
+}
+.home-greeting { font-size: 11px; color: var(--text3); margin-bottom: 2px; }
+.home-title    { font-family: var(--font-serif); font-size: 28px; font-weight: 700; line-height: 1.1; }
+.avatar {
+  width: 38px; height: 38px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), #a07850);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; font-weight: 700; color: #1a1408;
+}
+
+.today-card {
+  margin: 0 16px 16px;
+  background: linear-gradient(135deg, #1e1a14, #26201a);
+  border: 1px solid rgba(200,169,126,0.22);
+  border-radius: var(--radius);
+  padding: 16px;
+  position: relative; overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+.today-card:active { border-color: rgba(200,169,126,0.4); }
+.today-card::before {
+  content: '';
+  position: absolute; top: -50px; right: -50px;
+  width: 140px; height: 140px;
+  background: radial-gradient(circle, rgba(200,169,126,0.12), transparent);
+  border-radius: 50%;
+}
+.today-kicker { font-size: 9px; letter-spacing: 2.5px; text-transform: uppercase; color: var(--accent); font-weight: 600; margin-bottom: 3px; }
+.today-date   { font-family: var(--font-serif); font-size: 20px; font-weight: 600; margin-bottom: 12px; }
+.today-outfits {
+  display: flex; gap: 8px; margin-bottom: 12px; min-height: 56px;
+  align-items: center;
+}
+.today-thumb {
+  width: 56px; height: 56px; border-radius: 12px;
+  background: var(--surf3); border: 1px solid var(--border2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px; overflow: hidden; position: relative;
+  flex-shrink: 0;
+}
+.today-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.today-empty-hint { font-size: 12px; color: var(--text3); }
+.checkin-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px; border-radius: 100px;
+  font-size: 12px; font-weight: 600; color: #1a1408;
+  background: var(--accent);
+  transition: transform 0.15s, opacity 0.15s;
+}
+.checkin-btn:active { transform: scale(0.96); opacity: 0.9; }
+.checkin-done {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; color: var(--green); font-weight: 500;
+}
+
+.quick-stats { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 8px; margin: 0 16px 16px; }
+.stat-card {
+  background: var(--surf2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 11px 6px; text-align: center;
+  cursor: pointer; transition: border-color 0.15s, transform 0.15s;
+}
+.stat-card:active { transform: scale(0.97); }
+.stat-card:hover { border-color: var(--border2); }
+.stat-emoji { font-size: 18px; margin-bottom: 3px; }
+.stat-val { font-family: var(--font-serif); font-size: 18px; font-weight: 700; line-height: 1; }
+.stat-lbl { font-size: 9px; color: var(--text3); margin-top: 2px; font-weight: 500; letter-spacing: 0.5px; }
+.stat-card.accent-card { background: var(--accent-dim); border-color: var(--accent-mid); }
+.stat-card.accent-card .stat-val { font-family: var(--font-sans); font-size: 12px; color: var(--accent); }
+
+.log-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 16px;
+  background: var(--surf2); border-radius: var(--radius-sm);
+  margin: 0 16px 8px;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.15s;
+  border: 1px solid var(--border);
+}
+.log-row:active { background: var(--surf3); transform: scale(0.99); }
+.log-date-col { text-align: center; width: 34px; flex-shrink: 0; }
+.log-date-mon { font-size: 9px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; }
+.log-date-day { font-family: var(--font-serif); font-size: 20px; font-weight: 700; color: var(--accent); line-height: 1; }
+.log-thumbs { display: flex; }
+.log-thumb {
+  width: 34px; height: 34px; border-radius: 50%;
+  border: 2px solid var(--surf2);
+  background: var(--surf3);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; overflow: hidden; margin-left: -9px;
+}
+.log-thumb:first-child { margin-left: 0; }
+.log-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.log-info { flex: 1; }
+.log-count { font-size: 12px; font-weight: 600; }
+.log-occ   { font-size: 10px; color: var(--text3); margin-top: 1px; }
+
+/* ════════════════════════════════════
+   CLOSET SCREEN
+════════════════════════════════════ */
+.clothing-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 10px; padding: 0 16px;
+}
+.clothing-card {
+  border-radius: var(--radius-sm); overflow: hidden;
+  position: relative; aspect-ratio: 1;
+  background: var(--surf2); cursor: pointer;
+  transition: transform 0.15s;
+}
+.clothing-card:active { transform: scale(0.97); }
+.clothing-card-img {
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 48px;
+  background: var(--surf2);
+}
+.clothing-card-img img { width: 100%; height: 100%; object-fit: cover; }
+.clothing-card-overlay {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  background: linear-gradient(transparent, rgba(0,0,0,0.78));
+  padding: 24px 9px 9px;
+}
+.card-name  { font-size: 11px; font-weight: 600; color: white; line-height: 1.3; }
+.card-meta  { display: flex; align-items: center; justify-content: space-between; margin-top: 3px; }
+.color-dots { display: flex; gap: 3px; }
+.color-dot  { width: 7px; height: 7px; border-radius: 50%; border: 0.5px solid rgba(255,255,255,0.3); }
+.wear-badge {
+  background: rgba(200,169,126,0.9); color: #1a1408;
+  font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 100px;
+}
+.archive-badge {
+  position: absolute; top: 8px; right: 8px;
+  background: rgba(0,0,0,0.5); color: var(--text2);
+  font-size: 9px; padding: 2px 6px; border-radius: 100px;
+}
+
+/* ════════════════════════════════════
+   CLOTHING DETAIL
+════════════════════════════════════ */
+.detail-hero {
+  height: 200px; background: var(--surf2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 80px; position: relative; overflow: hidden;
+}
+.detail-hero img { width: 100%; height: 100%; object-fit: cover; }
+.detail-hero-gradient {
+  position: absolute; bottom: 0; left: 0; right: 0; height: 80px;
+  background: linear-gradient(transparent, var(--bg));
+}
+.detail-back {
+  position: absolute; top: 56px; left: 16px;
+  width: 34px; height: 34px; border-radius: 50%;
+  background: rgba(0,0,0,0.5); backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center;
+  color: white; font-size: 16px; cursor: pointer; z-index: 10;
+}
+.detail-body { padding: 8px 20px; }
+.detail-name { font-family: var(--font-serif); font-size: 22px; font-weight: 700; margin-bottom: 2px; }
+.detail-brand { font-size: 12px; color: var(--text3); margin-bottom: 14px; }
+.stats-trio {
+  display: grid; grid-template-columns: 1fr 1fr 1fr;
+  background: var(--surf2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); overflow: hidden; margin-bottom: 14px;
+}
+.stat-trio-item { padding: 12px 8px; text-align: center; }
+.stat-trio-item + .stat-trio-item { border-left: 1px solid var(--border); }
+.stat-trio-val { font-family: var(--font-serif); font-size: 20px; font-weight: 700; }
+.stat-trio-lbl { font-size: 9px; color: var(--text3); margin-top: 2px; }
+.detail-section { margin-bottom: 14px; }
+.detail-section-title { font-size: 11px; color: var(--text3); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 8px; }
+.tag-row { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.wear-timeline { display: flex; flex-direction: column; gap: 6px; }
+.wear-entry {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px; background: var(--surf2); border-radius: 10px;
+  font-size: 12px;
+}
+.wear-entry-date { color: var(--accent); font-weight: 600; width: 58px; flex-shrink: 0; font-size: 11px; }
+.wear-entry-items { flex: 1; font-size: 14px; letter-spacing: 2px; }
+.wear-entry-occ { font-size: 10px; color: var(--text3); }
+
+.detail-actions { display: flex; gap: 8px; margin-top: 16px; }
+.action-btn {
+  flex: 1; padding: 10px; border-radius: var(--radius-xs);
+  font-size: 12px; font-weight: 600; text-align: center;
+  cursor: pointer; transition: opacity 0.15s, transform 0.15s;
+}
+.action-btn:active { opacity: 0.8; transform: scale(0.98); }
+.action-edit { background: var(--surf3); border: 1px solid var(--border2); color: var(--text); }
+.action-archive { background: rgba(232,160,110,0.12); border: 1px solid rgba(232,160,110,0.25); color: var(--orange); }
+.action-delete { background: rgba(232,126,126,0.1); border: 1px solid rgba(232,126,126,0.2); color: var(--red); }
+
+/* ════════════════════════════════════
+   JOURNAL SCREEN
+════════════════════════════════════ */
+.calendar-card {
+  margin: 0 16px 14px;
+  background: var(--surf2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 14px;
+}
+.cal-nav {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 10px;
+}
+.cal-month { font-family: var(--font-serif); font-size: 16px; font-weight: 600; }
+.cal-arrow {
+  width: 26px; height: 26px; border-radius: 50%;
+  background: var(--surf3); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; color: var(--text2); cursor: pointer;
+  transition: background 0.15s;
+}
+.cal-arrow:hover { background: var(--surf4); }
+.cal-weekdays {
+  display: grid; grid-template-columns: repeat(7,1fr);
+  margin-bottom: 4px;
+}
+.cal-wd { text-align: center; font-size: 9px; color: var(--text3); font-weight: 500; padding: 2px 0; }
+.cal-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 2px; }
+.cal-day {
+  aspect-ratio: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  border-radius: 50%; font-size: 11px; font-weight: 500;
+  color: var(--text2); cursor: pointer; position: relative;
+  transition: background 0.15s;
+}
+.cal-day:hover:not(.cal-empty) { background: var(--surf4); }
+.cal-day.cal-today { border: 1.5px solid var(--accent); color: var(--accent); font-weight: 700; }
+.cal-day.cal-selected { background: var(--accent) !important; color: #1a1408 !important; font-weight: 700; }
+.cal-day.cal-has-log::after {
+  content: ''; position: absolute; bottom: 2px;
+  width: 3px; height: 3px; background: var(--accent); border-radius: 50%;
+}
+.cal-day.cal-selected::after { background: rgba(0,0,0,0.35); }
+.cal-empty { opacity: 0; pointer-events: none; }
+
+.journal-log-card {
+  margin: 0 16px 10px;
+  background: var(--surf2); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden; cursor: pointer;
+  transition: border-color 0.15s;
+}
+.journal-log-card:active { border-color: var(--border2); }
+.journal-log-top {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 12px 6px;
+}
+.journal-thumb-row { display: flex; gap: 5px; padding: 0 12px 12px; flex-wrap: wrap; }
+.journal-thumb {
+  width: 54px; height: 54px; border-radius: 10px;
+  background: var(--surf3); display: flex; align-items: center; justify-content: center;
+  font-size: 26px; overflow: hidden;
+}
+.journal-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.no-log-hint {
+  margin: 0 16px 10px;
+  padding: 16px; text-align: center;
+  background: var(--surf2); border: 1px dashed var(--border2);
+  border-radius: var(--radius);
+  font-size: 13px; color: var(--text3);
+}
+.no-log-hint span { display: block; font-size: 20px; margin-bottom: 6px; }
+
+/* ════════════════════════════════════
+   STATS SCREEN
+════════════════════════════════════ */
+.util-ring-card { margin: 0 16px 14px; }
+.util-top { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }
+.ring-wrap { position: relative; width: 80px; height: 80px; flex-shrink: 0; }
+.ring-svg { width: 80px; height: 80px; transform: rotate(-90deg); }
+.ring-bg { fill: none; stroke: var(--surf3); stroke-width: 7; }
+.ring-fill { fill: none; stroke: var(--accent); stroke-width: 7; stroke-linecap: round; stroke-dasharray: 201; transition: stroke-dashoffset 1s ease; }
+.ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ring-pct { font-family: var(--font-serif); font-size: 18px; font-weight: 700; color: var(--accent); line-height: 1; }
+.ring-sub { font-size: 8px; color: var(--text3); }
+.util-stats-col { flex: 1; display: flex; flex-direction: column; gap: 5px; }
+.util-row { display: flex; justify-content: space-between; align-items: center; }
+.util-lbl { font-size: 11px; color: var(--text3); }
+.util-val { font-size: 12px; font-weight: 600; }
+
+.bar-chart-card { margin: 0 16px 14px; }
+.chart-title { font-size: 12px; font-weight: 600; margin-bottom: 12px; }
+.bar-chart { display: flex; align-items: flex-end; gap: 6px; height: 90px; }
+.bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+.bar-val { font-size: 9px; color: var(--accent); font-weight: 600; }
+.bar-fill { width: 100%; border-radius: 4px 4px 0 0; background: linear-gradient(to top, var(--accent), rgba(200,169,126,0.4)); min-height: 4px; transition: height 0.6s ease; }
+.bar-lbl { font-size: 8px; color: var(--text3); font-weight: 500; }
+
+.rank-card { margin: 0 16px 14px; }
+.rank-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 14px; background: var(--surf2);
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  margin-bottom: 6px; cursor: pointer;
+  transition: border-color 0.15s;
+}
+.rank-row:active { border-color: var(--border2); }
+.rank-num { font-family: var(--font-serif); font-size: 14px; font-weight: 700; color: var(--text3); width: 18px; text-align: center; flex-shrink: 0; }
+.rank-num.gold { color: #f0c060; }
+.rank-num.silver { color: #b0b8c8; }
+.rank-num.bronze { color: #c09070; }
+.rank-thumb {
+  width: 38px; height: 38px; border-radius: 9px;
+  background: var(--surf3); display: flex; align-items: center; justify-content: center;
+  font-size: 20px; overflow: hidden; flex-shrink: 0;
+}
+.rank-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.rank-info { flex: 1; }
+.rank-name { font-size: 12px; font-weight: 600; }
+.rank-sub  { font-size: 10px; color: var(--text3); margin-top: 1px; }
+.rank-right { display: flex; align-items: center; gap: 6px; }
+.rank-bar-bg { width: 48px; height: 4px; background: var(--surf4); border-radius: 2px; overflow: hidden; }
+.rank-bar-fill { height: 100%; background: var(--accent); border-radius: 2px; }
+.rank-count { font-size: 12px; font-weight: 700; color: var(--accent); }
+
+.dormant-alert {
+  margin: 0 16px 14px;
+  background: linear-gradient(135deg, rgba(232,160,110,0.08), rgba(232,160,110,0.04));
+  border: 1px solid rgba(232,160,110,0.25); border-radius: var(--radius); padding: 12px 14px;
+}
+.dormant-title { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: var(--orange); margin-bottom: 4px; }
+.dormant-sub { font-size: 10px; color: var(--text3); margin-bottom: 10px; }
+.dormant-thumbs { display: flex; gap: 8px; }
+.dormant-item { position: relative; }
+.dormant-thumb {
+  width: 52px; height: 52px; border-radius: 10px;
+  background: var(--surf3); display: flex; align-items: center; justify-content: center;
+  font-size: 24px; border: 1px solid rgba(232,160,110,0.2); overflow: hidden;
+}
+.dormant-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.dormant-price {
+  position: absolute; bottom: -3px; right: -3px;
+  background: var(--orange); color: white; font-size: 8px; font-weight: 700;
+  padding: 1px 4px; border-radius: 4px;
+}
+
+/* ════════════════════════════════════
+   SETTINGS SCREEN
+════════════════════════════════════ */
+.settings-overview {
+  margin: 0 16px 14px;
+  background: var(--surf2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px;
+  display: flex; align-items: center;
+}
+.ov-item { flex: 1; text-align: center; }
+.ov-item + .ov-item { border-left: 1px solid var(--border); }
+.ov-val { font-family: var(--font-serif); font-size: 24px; font-weight: 700; }
+.ov-lbl { font-size: 9px; color: var(--text3); margin-top: 3px; }
+.ov-icon { font-size: 14px; margin-bottom: 2px; }
+
+.about-footer {
+  margin: 20px 16px 0;
+  padding: 18px;
+  background: var(--surf2); border: 1px solid var(--border);
+  border-radius: var(--radius); text-align: center;
+}
+.about-logo { font-family: var(--font-serif); font-size: 22px; font-weight: 700; color: var(--accent); margin-bottom: 4px; }
+.about-tagline { font-size: 11px; color: var(--text3); margin-bottom: 12px; }
+.about-author { font-size: 12px; font-weight: 500; color: var(--text2); margin-bottom: 4px; }
+.about-contact {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; color: var(--accent);
+  padding: 5px 12px; border-radius: 100px;
+  background: var(--accent-dim); border: 1px solid var(--accent-mid);
+  cursor: pointer; text-decoration: none;
+  transition: background 0.15s;
+}
+.about-contact:hover { background: var(--accent-mid); }
+
+/* ════════════════════════════════════
+   ADD CLOTHING SHEET
+════════════════════════════════════ */
+.photo-upload {
+  margin: 0 16px 12px;
+  height: 140px; background: var(--surf2);
+  border: 1.5px dashed rgba(200,169,126,0.3); border-radius: var(--radius);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 7px; cursor: pointer; position: relative; overflow: hidden;
+  transition: border-color 0.2s;
+}
+.photo-upload:hover { border-color: rgba(200,169,126,0.5); }
+.photo-upload-preview { position: absolute; inset: 0; }
+.photo-upload-preview img { width: 100%; height: 100%; object-fit: cover; }
+.photo-upload-overlay {
+  position: absolute; inset: 0;
+  background: rgba(0,0,0,0.5); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 6px;
+  opacity: 0; transition: opacity 0.2s;
+}
+.photo-upload:hover .photo-upload-overlay { opacity: 1; }
+.upload-icon { font-size: 28px; color: var(--accent); }
+.upload-txt  { font-size: 12px; color: var(--accent); font-weight: 500; }
+.upload-sub  { font-size: 10px; color: var(--text3); }
+
+.color-picker { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 12px; }
+.color-option {
+  padding: 4px 10px; border-radius: 100px; font-size: 10px; font-weight: 500;
+  cursor: pointer; border: 1.5px solid transparent;
+  transition: all 0.15s;
+}
+.color-option.selected { background: var(--accent); color: #1a1408; font-weight: 700; }
+.color-option:not(.selected) { background: var(--surf3); border-color: var(--border); color: var(--text2); }
+.color-option:not(.selected):hover { border-color: var(--border2); }
+
+.multi-select { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 12px; }
+.multi-opt {
+  padding: 4px 10px; border-radius: 100px; font-size: 11px;
+  cursor: pointer; transition: all 0.15s;
+  border: 1px solid var(--border); background: var(--surf3); color: var(--text2);
+}
+.multi-opt.selected { background: var(--accent-dim); border-color: var(--accent-mid); color: var(--accent); font-weight: 600; }
+
+/* ════════════════════════════════════
+   ADD LOG SHEET
+════════════════════════════════════ */
+.selectable-grid {
+  display: grid; grid-template-columns: repeat(4,1fr);
+  gap: 8px; padding: 10px 16px;
+}
+.selectable-item {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  cursor: pointer;
+}
+.selectable-thumb {
+  width: 64px; height: 64px; border-radius: 12px;
+  background: var(--surf2); display: flex; align-items: center; justify-content: center;
+  font-size: 28px; border: 2px solid transparent;
+  overflow: hidden; position: relative; transition: border-color 0.15s;
+}
+.selectable-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.selectable-thumb.selected { border-color: var(--accent); }
+.selectable-check {
+  position: absolute; top: -4px; right: -4px;
+  width: 18px; height: 18px; background: var(--accent);
+  border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 9px; font-weight: 700; color: #1a1408;
+  opacity: 0; transition: opacity 0.15s;
+}
+.selectable-thumb.selected .selectable-check { opacity: 1; }
+.selectable-name { font-size: 9px; color: var(--text3); text-align: center; }
+
+/* ════════════════════════════════════
+   ANIMATIONS
+════════════════════════════════════ */
+@keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+@keyframes slideUp { from { transform: translateY(12px); opacity:0; } to { transform: translateY(0); opacity:1; } }
+.anim-fade { animation: fadeIn 0.3s ease; }
+.anim-up   { animation: slideUp 0.3s ease; }
+
+/* ════════════════════════════════════
+   RESPONSIVE (desktop centering)
+════════════════════════════════════ */
+@media (min-width: 500px) {
+  .app-shell { box-shadow: 0 0 80px rgba(0,0,0,0.5); }
+}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<!-- ══════════════════ APP SHELL ══════════════════ -->
+<div class="app-shell">
+
+  <!-- Status Bar -->
+  <div class="status-bar" id="statusBar">
+    <span id="clockDisplay">9:41</span>
+    <div class="status-icons">
+      <svg width="14" height="10" viewBox="0 0 14 10" fill="currentColor"><rect x="0" y="4" width="2" height="6" rx="1"/><rect x="3" y="2.5" width="2" height="7.5" rx="1"/><rect x="6" y="1" width="2" height="9" rx="1"/><rect x="9" y="0" width="2" height="10" rx="1"/></svg>
+      <svg width="14" height="10" viewBox="0 0 14 10" fill="currentColor"><path d="M7 2.5C9.5 2.5 11.7 3.6 13.2 5.4l1.3-1.5C12.6 1.5 10 0 7 0S1.4 1.5-.5 3.9l1.3 1.5C2.3 3.6 4.5 2.5 7 2.5z" opacity="0.4"/><path d="M7 5.5c1.5 0 2.8.6 3.8 1.6L12.2 5.7C10.9 4.4 9 3.5 7 3.5S3.1 4.4 1.8 5.7L3.2 7.1C4.2 6.1 5.5 5.5 7 5.5z" opacity="0.7"/><circle cx="7" cy="9" r="1.5"/></svg>
+      <svg width="22" height="10" viewBox="0 0 22 10" fill="currentColor"><rect x="0" y="1" width="18" height="8" rx="2" stroke="currentColor" stroke-width="1" fill="none" opacity="0.4"/><rect x="19" y="3" width="2" height="4" rx="1" opacity="0.4"/><rect x="1" y="2" width="14" height="6" rx="1"/></svg>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="main-content" id="mainContent">
+
+    <!-- ── HOME VIEW ── -->
+    <div class="view active" id="view-home">
+      <div class="home-header">
+        <div>
+          <div class="home-greeting" id="homeGreeting">早上好 ☀️</div>
+          <div class="home-title">穿搭管家</div>
+        </div>
+        <div class="avatar">李</div>
+      </div>
+      <div class="today-card" id="todayCard" onclick="onTodayCardClick()">
+        <div class="today-kicker">TODAY · 今日</div>
+        <div class="today-date" id="todayDate"></div>
+        <div class="today-outfits" id="todayOutfits"></div>
+        <div id="todayAction"></div>
+      </div>
+      <div class="quick-stats" id="quickStats"></div>
+      <div class="section-header">
+        <span class="section-title">最近穿搭</span>
+        <span class="section-link" onclick="switchTab(2)">查看全部</span>
+      </div>
+      <div id="recentLogs"></div>
+    </div>
+
+    <!-- ── CLOSET VIEW ── -->
+    <div class="view" id="view-closet">
+      <div class="nav-header">
+        <div class="nav-title">我的衣橱</div>
+        <button class="nav-btn" onclick="openAddClothingSheet()" title="添加衣物">+</button>
+      </div>
+      <div class="search-wrap">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        <input class="search-input" id="closetSearch" placeholder="搜索衣物名称或品牌…" oninput="renderCloset()">
+      </div>
+      <div class="scroll-pills" id="closetCats"></div>
+      <div class="clothing-grid" id="clothingGrid"></div>
+    </div>
+
+    <!-- ── JOURNAL VIEW ── -->
+    <div class="view" id="view-journal">
+      <div class="nav-header">
+        <div class="nav-title">穿搭日志</div>
+        <button class="nav-btn" onclick="openAddLogSheet()" title="新建日志">+</button>
+      </div>
+      <div class="calendar-card">
+        <div class="cal-nav">
+          <div class="cal-arrow" onclick="calNav(-1)">‹</div>
+          <div class="cal-month" id="calTitle"></div>
+          <div class="cal-arrow" onclick="calNav(1)">›</div>
+        </div>
+        <div class="cal-weekdays">
+          <div class="cal-wd">日</div><div class="cal-wd">一</div><div class="cal-wd">二</div>
+          <div class="cal-wd">三</div><div class="cal-wd">四</div><div class="cal-wd">五</div><div class="cal-wd">六</div>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+      </div>
+      <div class="section-header">
+        <span class="section-title" id="journalDateTitle"></span>
+        <span class="section-link" onclick="openAddLogSheet()">+ 添加</span>
+      </div>
+      <div id="journalDayLogs"></div>
+    </div>
+
+    <!-- ── STATS VIEW ── -->
+    <div class="view" id="view-stats">
+      <div class="nav-header">
+        <div class="nav-title">数据统计</div>
+        <div></div>
+      </div>
+      <div class="scroll-pills" id="statsTabs"></div>
+      <div id="statsContent"></div>
+    </div>
+
+    <!-- ── DETAIL VIEW ── -->
+    <div class="view" id="view-detail">
+      <div id="detailContent"></div>
+    </div>
+
+    <!-- ── SETTINGS VIEW ── -->
+    <div class="view" id="view-settings">
+      <div class="nav-header">
+        <div class="nav-title">设置</div>
+        <div></div>
+      </div>
+      <div style="margin:0 16px 6px" class="form-section-label">数据概览</div>
+      <div class="settings-overview" id="settingsOverview"></div>
+      <div style="height:12px"></div>
+      <div style="margin:0 16px 6px" class="form-section-label">偏好设置</div>
+      <div class="form-section">
+        <div class="form-group">
+          <div class="form-row">
+            <span class="form-label">启用触感反馈</span>
+            <div class="toggle on" id="toggleHaptics" onclick="togglePref('haptics')"><div class="toggle-knob"></div></div>
+          </div>
+          <div class="form-row">
+            <span class="form-label">网格显示每次成本</span>
+            <div class="toggle off" id="toggleCPW" onclick="togglePref('cpw')"><div class="toggle-knob"></div></div>
+          </div>
+          <div class="form-row">
+            <span class="form-label">默认场合</span>
+            <span class="form-value" id="defaultOccVal">不设置</span>
+            <span class="form-chevron">›</span>
+          </div>
+        </div>
+      </div>
+      <div style="margin:0 16px 6px" class="form-section-label">数据管理</div>
+      <div class="form-section">
+        <div class="form-group">
+          <div class="form-row" onclick="showToast('✅ 数据导出功能将在 v1.1 版本提供')" style="cursor:pointer">
+            <span style="color:var(--accent)">↑</span>&nbsp;
+            <span class="form-label" style="color:var(--accent)">导出全部数据（JSON）</span>
+          </div>
+          <div class="form-row" onclick="confirmClearData()" style="cursor:pointer">
+            <span class="form-label" style="color:var(--red)">清空所有数据</span>
+          </div>
+        </div>
+      </div>
+      <div class="about-footer">
+        <div class="about-logo">ClosetLog</div>
+        <div class="about-tagline">穿搭管家 · 让每一件衣服都被看见</div>
+        <div style="margin-bottom:12px;padding:8px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);font-size:11px;color:var(--text3)">
+          版本 1.0.0 &nbsp;·&nbsp; iOS SwiftUI &nbsp;·&nbsp; Core Data
+        </div>
+        <div class="about-author">作者：李渠</div>
+        <a class="about-contact" href="mailto:liqu2002@yeah.net">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+          liqu2002@yeah.net
+        </a>
+      </div>
+    </div>
+
+  </div><!-- /main-content -->
+
+  <!-- ══ BOTTOM TAB BAR ══ -->
+  <nav class="tab-bar" id="tabBar">
+    <div class="tab-item active" onclick="switchTab(0)" id="tab0">
+      <div class="tab-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></div>
+      <span class="tab-label">首页</span>
+    </div>
+    <div class="tab-item" onclick="switchTab(1)" id="tab1">
+      <div class="tab-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg></div>
+      <span class="tab-label">衣橱</span>
+    </div>
+    <div class="tab-item" onclick="switchTab(2)" id="tab2">
+      <div class="tab-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/></svg></div>
+      <span class="tab-label">日志</span>
+    </div>
+    <div class="tab-item" onclick="switchTab(3)" id="tab3">
+      <div class="tab-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M5 9.2h3V19H5V9.2zM10.6 5h2.8v14h-2.8V5zm5.6 8H19v6h-2.8v-6z"/></svg></div>
+      <span class="tab-label">统计</span>
+    </div>
+    <div class="tab-item" onclick="switchTab(4)" id="tab4">
+      <div class="tab-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32a.49.49 0 00-.59-.22l-2.39.96a7 7 0 00-1.62-.94l-.36-2.54A.484.484 0 0014 2h-4a.484.484 0 00-.48.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.47.47 0 00-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.37 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h4c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.57 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6a3.6 3.6 0 110-7.2 3.6 3.6 0 010 7.2z"/></svg></div>
+      <span class="tab-label">设置</span>
+    </div>
+  </nav>
+
+</div><!-- /app-shell -->
+
+<!-- ══════════════════ SHEETS ══════════════════ -->
+
+<!-- Add Clothing Sheet -->
+<div class="sheet-overlay" id="sheetAddClothing" onclick="closeSheet('sheetAddClothing', event)">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <span class="sheet-cancel" onclick="closeSheet('sheetAddClothing')">取消</span>
+      <span class="sheet-title">添加衣物</span>
+      <span class="sheet-save" id="addClothingSave" onclick="saveClothing()">保存</span>
+    </div>
+    <div class="sheet-body" id="addClothingBody"></div>
+  </div>
+</div>
+
+<!-- Add Log Sheet -->
+<div class="sheet-overlay" id="sheetAddLog" onclick="closeSheet('sheetAddLog', event)">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <span class="sheet-cancel" onclick="closeSheet('sheetAddLog')">取消</span>
+      <span class="sheet-title">记录穿搭</span>
+      <span class="sheet-save" id="addLogSave" onclick="saveLog()">保存</span>
+    </div>
+    <div class="sheet-body" id="addLogBody"></div>
+  </div>
+</div>
+
+<!-- Confirm Dialog -->
+<div class="sheet-overlay" id="sheetConfirm" onclick="closeSheet('sheetConfirm', event)">
+  <div class="sheet" style="max-height:auto">
+    <div class="sheet-handle"></div>
+    <div style="padding:20px 24px 28px;text-align:center">
+      <div style="font-size:16px;font-weight:600;margin-bottom:8px" id="confirmTitle"></div>
+      <div style="font-size:13px;color:var(--text3);margin-bottom:20px" id="confirmMsg"></div>
+      <button onclick="confirmAction()" style="width:100%;padding:12px;background:var(--red);color:white;border-radius:var(--radius-sm);font-size:14px;font-weight:600;margin-bottom:8px;cursor:pointer" id="confirmBtn">确认</button>
+      <button onclick="closeSheet('sheetConfirm')" style="width:100%;padding:12px;background:var(--surf3);color:var(--text2);border-radius:var(--radius-sm);font-size:14px;cursor:pointer">取消</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════════
+   ClosetLog · app.js
+   Author: 李渠 · liqu2002@yeah.net
+════════════════════════════════════ */
+
+// ── DATA STORE ──────────────────────
+const DB_KEY = 'closetlog_v1';
+let db = loadDB();
+
+function loadDB() {
+  try {
+    const raw = localStorage.getItem(DB_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  return defaultData();
+}
+
+function saveDB() {
+  localStorage.setItem(DB_KEY, JSON.stringify(db));
+}
+
+function defaultData() {
+  const now = Date.now();
+  const items = [
+    { id:'c1', name:'白色宽松T恤', category:'上装', brand:'UNIQLO', colors:['白色'], occasions:['通勤','休闲'], seasons:['春','夏'], price:99, purchaseDate:'2024-08-01', emoji:'👕', archived:false, createdAt: now - 200*86400000, note:'' },
+    { id:'c2', name:'深蓝直筒裤', category:'下装', brand:'Zara', colors:['蓝色'], occasions:['通勤','约会'], seasons:['春','秋'], price:299, purchaseDate:'2024-06-15', emoji:'👖', archived:false, createdAt: now - 180*86400000, note:'' },
+    { id:'c3', name:'米色宽松风衣', category:'外套', brand:'ZARA', colors:['米色'], occasions:['通勤','约会'], seasons:['春','秋'], price:599, purchaseDate:'2024-09-20', emoji:'🧥', archived:false, createdAt: now - 165*86400000, note:'' },
+    { id:'c4', name:'黑色连衣裙', category:'连衣裙', brand:'H&M', colors:['黑色'], occasions:['约会','正式'], seasons:['夏','春'], price:459, purchaseDate:'2024-07-01', emoji:'👗', archived:false, createdAt: now - 150*86400000, note:'' },
+    { id:'c5', name:'白色小白鞋', category:'鞋靴', brand:'VANS', colors:['白色'], occasions:['休闲','通勤'], seasons:['春','夏','秋'], price:350, purchaseDate:'2024-05-10', emoji:'👟', archived:false, createdAt: now - 120*86400000, note:'' },
+    { id:'c6', name:'奶油色针织衫', category:'上装', brand:'无印良品', colors:['米色','白色'], occasions:['休闲','居家'], seasons:['秋','冬'], price:199, purchaseDate:'2024-10-01', emoji:'🧶', archived:false, createdAt: now - 90*86400000, note:'' },
+    { id:'c7', name:'酒红色丝绒上衣', category:'上装', brand:'Mango', colors:['红色'], occasions:['约会','正式'], seasons:['秋','冬'], price:890, purchaseDate:'2024-11-20', emoji:'👚', archived:false, createdAt: now - 95*86400000, note:'' },
+    { id:'c8', name:'藏青色工装裤', category:'下装', brand:'Gap', colors:['蓝色','黑色'], occasions:['休闲','出行'], seasons:['春','秋'], price:399, purchaseDate:'2025-01-05', emoji:'🩳', archived:false, createdAt: now - 60*86400000, note:'' },
+  ];
+  const logs = [
+    { id:'l1', date: fmtDate(new Date(now - 0*86400000)),   occasion:'通勤', weather:'晴天', itemIds:['c1','c2','c3'], note:'' },
+    { id:'l2', date: fmtDate(new Date(now - 2*86400000)),   occasion:'约会', weather:'晴天', itemIds:['c4','c5'],       note:'' },
+    { id:'l3', date: fmtDate(new Date(now - 4*86400000)),   occasion:'休闲', weather:'阴雨', itemIds:['c6','c2','c5'], note:'' },
+    { id:'l4', date: fmtDate(new Date(now - 7*86400000)),   occasion:'通勤', weather:'晴天', itemIds:['c1','c8'],       note:'' },
+    { id:'l5', date: fmtDate(new Date(now - 9*86400000)),   occasion:'正式', weather:'晴天', itemIds:['c7','c2'],       note:'' },
+    { id:'l6', date: fmtDate(new Date(now - 12*86400000)),  occasion:'居家', weather:'寒冷', itemIds:['c6','c8'],       note:'' },
+    { id:'l7', date: fmtDate(new Date(now - 15*86400000)),  occasion:'出行', weather:'晴天', itemIds:['c3','c2','c5'], note:'' },
+    { id:'l8', date: fmtDate(new Date(now - 18*86400000)),  occasion:'休闲', weather:'晴天', itemIds:['c1','c2','c5'], note:'' },
+    { id:'l9', date: fmtDate(new Date(now - 22*86400000)),  occasion:'约会', weather:'晴天', itemIds:['c4','c3'],       note:'' },
+    { id:'l10',date: fmtDate(new Date(now - 25*86400000)),  occasion:'通勤', weather:'阴雨', itemIds:['c1','c2','c3'], note:'' },
+  ];
+  return {
+    items, logs, templates: [],
+    prefs: { haptics: true, cpw: false, defaultOccasion: '' },
+  };
+}
+
+function fmtDate(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function todayStr() { return fmtDate(new Date()); }
+
+function getItem(id) { return db.items.find(i => i.id === id); }
+
+function wearCount(itemId) {
+  return db.logs.filter(l => l.itemIds.includes(itemId)).length;
+}
+
+function cpw(item) {
+  const w = wearCount(item.id);
+  if (!w || !item.price) return null;
+  return (item.price / w).toFixed(1);
+}
+
+// ── NAVIGATION ──────────────────────
+const VIEWS = ['home','closet','journal','stats','settings'];
+let currentTab = 0;
+let prevTab = 0;
+
+// Detail view stack
+let detailStack = [];
+
+function switchTab(idx) {
+  if (idx === currentTab && !detailStack.length) return;
+  detailStack = [];
+  prevTab = currentTab;
+  currentTab = idx;
+  VIEWS.forEach((v,i) => {
+    const el = document.getElementById(`view-${v}`);
+    el.classList.toggle('active', i === idx);
+  });
+  document.getElementById('view-detail').classList.remove('active');
+  document.querySelectorAll('.tab-item').forEach((t,i) => t.classList.toggle('active', i === idx));
+  // Re-render active view
+  if (idx === 0) renderHome();
+  if (idx === 1) renderCloset();
+  if (idx === 2) renderJournal();
+  if (idx === 3) renderStats();
+  if (idx === 4) renderSettings();
+  document.getElementById('mainContent').scrollTo(0,0);
+}
+
+function showDetail(html, onBack) {
+  detailStack.push({ tab: currentTab, html, onBack });
+  const detailView = document.getElementById('view-detail');
+  detailView.innerHTML = html;
+  VIEWS.forEach(v => document.getElementById(`view-${v}`).classList.remove('active'));
+  detailView.classList.add('active');
+  document.getElementById('mainContent').scrollTo(0,0);
+}
+
+function goBack() {
+  if (detailStack.length) {
+    const { onBack } = detailStack.pop();
+    if (onBack) onBack();
+    if (detailStack.length) {
+      const prev = detailStack[detailStack.length-1];
+      document.getElementById('view-detail').innerHTML = prev.html;
+    } else {
+      document.getElementById('view-detail').classList.remove('active');
+      document.getElementById(`view-${VIEWS[currentTab]}`).classList.add('active');
+    }
+  }
+  document.getElementById('mainContent').scrollTo(0,0);
+}
+
+// ── TOAST ───────────────────────────
+let toastTimer;
+function showToast(msg, dur=2400) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), dur);
+}
+
+// ── CONFIRM DIALOG ──────────────────
+let pendingConfirmFn = null;
+function openConfirm(title, msg, btnLabel, fn, danger=true) {
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmMsg').textContent = msg;
+  const btn = document.getElementById('confirmBtn');
+  btn.textContent = btnLabel;
+  btn.style.background = danger ? 'var(--red)' : 'var(--accent)';
+  pendingConfirmFn = fn;
+  openSheet('sheetConfirm');
+}
+function confirmAction() {
+  closeSheet('sheetConfirm');
+  if (pendingConfirmFn) { pendingConfirmFn(); pendingConfirmFn = null; }
+}
+
+// ── SHEETS ──────────────────────────
+function openSheet(id) {
+  document.getElementById(id).classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeSheet(id, e) {
+  if (e && e.target !== document.getElementById(id)) return;
+  document.getElementById(id).classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+// ── CLOCK ───────────────────────────
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clockDisplay').textContent =
+    `${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`;
+}
+updateClock();
+setInterval(updateClock, 30000);
+
+// ── GREETING ────────────────────────
+function greeting() {
+  const h = new Date().getHours();
+  if (h < 6)  return '凌晨好 🌙';
+  if (h < 11) return '早上好 ☀️';
+  if (h < 14) return '中午好 🌤';
+  if (h < 18) return '下午好 🌅';
+  return '晚上好 🌙';
+}
+
+// ── HOME RENDER ─────────────────────
+function renderHome() {
+  document.getElementById('homeGreeting').textContent = greeting();
+
+  // Today date
+  const now = new Date();
+  const weekDays = ['日','一','二','三','四','五','六'];
+  document.getElementById('todayDate').textContent =
+    `${now.getMonth()+1}月${now.getDate()}日 星期${weekDays[now.getDay()]}`;
+
+  // Today log
+  const today = todayStr();
+  const todayLog = db.logs.find(l => l.date === today);
+  const outfitEl = document.getElementById('todayOutfits');
+  const actionEl = document.getElementById('todayAction');
+  if (todayLog) {
+    outfitEl.innerHTML = todayLog.itemIds.map(id => {
+      const it = getItem(id);
+      return it ? `<div class="today-thumb">${it.emoji}</div>` : '';
+    }).join('') + (todayLog.itemIds.length === 0 ? '<span class="today-empty-hint">暂无单品</span>' : '');
+    actionEl.innerHTML = `<div class="checkin-done"><span>✓</span> 今日已打卡</div>`;
+  } else {
+    outfitEl.innerHTML = `<span class="today-empty-hint">还没有记录今天的穿搭哦</span>`;
+    actionEl.innerHTML = `<button class="checkin-btn" onclick="openAddLogSheet()">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+      记录今日穿搭
+    </button>`;
+  }
+
+  // Quick stats
+  const active = db.items.filter(i => !i.archived);
+  const worn   = active.filter(i => wearCount(i.id) > 0);
+  document.getElementById('quickStats').innerHTML = `
+    <div class="stat-card" onclick="switchTab(1)">
+      <div class="stat-emoji">👗</div>
+      <div class="stat-val">${active.length}</div>
+      <div class="stat-lbl">件衣物</div>
+    </div>
+    <div class="stat-card" onclick="switchTab(1)">
+      <div class="stat-emoji">✅</div>
+      <div class="stat-val">${worn.length}</div>
+      <div class="stat-lbl">已穿过</div>
+    </div>
+    <div class="stat-card" onclick="switchTab(2)">
+      <div class="stat-emoji">📅</div>
+      <div class="stat-val">${db.logs.length}</div>
+      <div class="stat-lbl">条日志</div>
+    </div>
+    <div class="stat-card accent-card" onclick="switchTab(3)">
+      <div class="stat-emoji">✨</div>
+      <div class="stat-val">统计</div>
+      <div class="stat-lbl">数据分析</div>
+    </div>`;
+
+  // Recent logs
+  const recent = [...db.logs].sort((a,b) => b.date.localeCompare(a.date)).slice(0,5);
+  const container = document.getElementById('recentLogs');
+  if (recent.length === 0) {
+    container.innerHTML = `<div class="empty-state" style="padding:30px 20px">
+      <div class="empty-icon">📓</div>
+      <div class="empty-title">还没有穿搭记录</div>
+      <div class="empty-sub">去打第一个卡吧</div>
+    </div>`;
+    return;
+  }
+  container.innerHTML = recent.map(log => {
+    const d = new Date(log.date + 'T12:00:00');
+    const mon = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()];
+    const thumbs = log.itemIds.slice(0,4).map(id => {
+      const it = getItem(id);
+      return it ? `<div class="log-thumb">${it.emoji}</div>` : '';
+    }).join('');
+    return `<div class="log-row" onclick="viewLog('${log.id}')">
+      <div class="log-date-col">
+        <div class="log-date-mon">${mon}</div>
+        <div class="log-date-day">${d.getDate()}</div>
+      </div>
+      <div class="log-thumbs">${thumbs}</div>
+      <div class="log-info">
+        <div class="log-count">${log.itemIds.length} 件单品</div>
+        <div class="log-occ">${log.occasion || '—'}</div>
+      </div>
+      <span style="color:var(--text3);font-size:11px">›</span>
+    </div>`;
+  }).join('');
+}
+
+function onTodayCardClick() {
+  const today = todayStr();
+  const log = db.logs.find(l => l.date === today);
+  if (log) viewLog(log.id);
+  else openAddLogSheet();
+}
+
+// ── CLOSET RENDER ────────────────────
+let closetCat = '全部';
+
+function renderCloset() {
+  const cats = ['全部','上装','下装','外套','连衣裙','鞋靴','配饰','包包','其他'];
+  const active = db.items.filter(i => !i.archived);
+  const search = (document.getElementById('closetSearch')?.value || '').toLowerCase();
+
+  document.getElementById('closetCats').innerHTML = cats.map(c => {
+    const cnt = c === '全部' ? active.length : active.filter(i => i.category === c).length;
+    return `<div class="pill ${closetCat === c ? 'pill-active' : 'pill-inactive'}" onclick="setClosetCat('${c}')">${c === '全部' ? `全部 ${cnt}` : c}</div>`;
+  }).join('');
+
+  let items = active;
+  if (closetCat !== '全部') items = items.filter(i => i.category === closetCat);
+  if (search) items = items.filter(i =>
+    i.name.toLowerCase().includes(search) ||
+    (i.brand||'').toLowerCase().includes(search)
+  );
+
+  const grid = document.getElementById('clothingGrid');
+  if (items.length === 0) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;padding:40px 0">
+      <div class="empty-icon">🪣</div>
+      <div class="empty-title">${search ? '没有找到相关衣物' : '这个分类还没有衣物'}</div>
+      <div class="empty-sub">试试添加一件吧</div>
+    </div>`;
+    return;
+  }
+
+  grid.innerHTML = items.map(item => {
+    const wear = wearCount(item.id);
+    const colorDots = item.colors.map(c => `<div class="color-dot" style="background:${colorHex(c)}"></div>`).join('');
+    return `<div class="clothing-card" onclick="viewClothing('${item.id}')">
+      <div class="clothing-card-img" style="background:${itemBg(item)}">${item.emoji}</div>
+      <div class="clothing-card-overlay">
+        <div class="card-name">${item.name}</div>
+        <div class="card-meta">
+          <div class="color-dots">${colorDots}</div>
+          ${wear > 0 ? `<div class="wear-badge">${wear}次</div>` : ''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function setClosetCat(cat) { closetCat = cat; renderCloset(); }
+
+function itemBg(item) {
+  const map = {'白色':'#1e1e26','黑色':'#12121a','灰色':'#1a1a22','红色':'#221218','蓝色':'#12182a','绿色':'#122018','黄色':'#22200e','粉色':'#221422','紫色':'#181222','棕色':'#201610','米色':'#221e14','橙色':'#201610','花纹':'#1a1820'};
+  return map[item.colors[0]] || '#1e1e26';
+}
+
+function colorHex(name) {
+  const map = {'白色':'#f0f0f0','黑色':'#2a2a2a','灰色':'#888','红色':'#e06060','蓝色':'#5080c8','绿色':'#60b870','黄色':'#e0c040','粉色':'#e080b0','紫色':'#9060c8','棕色':'#8b5a2b','米色':'#d4c4a0','橙色':'#e08040','花纹':'#e0b060'};
+  return map[name] || '#888';
+}
+
+// ── CLOTHING DETAIL ──────────────────
+function viewClothing(id) {
+  const item = getItem(id);
+  if (!item) return;
+  const wear = wearCount(id);
+  const cpwVal = cpw(item);
+  const daysSince = item.purchaseDate ? Math.floor((Date.now() - new Date(item.purchaseDate+'T12:00:00').getTime()) / 86400000) : null;
+  const relatedLogs = db.logs.filter(l => l.itemIds.includes(id)).sort((a,b) => b.date.localeCompare(a.date)).slice(0,8);
+
+  const html = `
+  <div style="position:relative">
+    <div class="detail-back" onclick="goBack()">←</div>
+    <div class="detail-hero" style="background:${itemBg(item)}">${item.emoji}</div>
+    <div style="height:1px;background:var(--border)"></div>
+  </div>
+  <div class="detail-body">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:4px">
+      <div>
+        <div class="detail-name">${item.name}</div>
+        <div class="detail-brand">${item.brand ? item.brand + ' · ' : ''}${item.category}${item.price ? ' · ¥' + item.price : ''}</div>
+      </div>
+      <div class="pill pill-accent" style="margin-top:4px">${item.category}</div>
+    </div>
+
+    <div class="stats-trio">
+      <div class="stat-trio-item">
+        <div class="stat-trio-val" style="color:var(--accent)">${wear}</div>
+        <div class="stat-trio-lbl">穿着次数</div>
+      </div>
+      <div class="stat-trio-item">
+        <div class="stat-trio-val" style="color:${cpwVal ? 'var(--green)' : 'var(--text3)'}">
+          ${cpwVal ? '¥'+cpwVal : '—'}
+        </div>
+        <div class="stat-trio-lbl">每次成本</div>
+      </div>
+      <div class="stat-trio-item">
+        <div class="stat-trio-val" style="color:var(--text2)">${daysSince !== null ? daysSince : '—'}</div>
+        <div class="stat-trio-lbl">入手天数</div>
+      </div>
+    </div>
+
+    ${item.colors.length ? `
+    <div class="detail-section">
+      <div class="detail-section-title">颜色</div>
+      <div class="tag-row">${item.colors.map(c => `
+        <span class="pill" style="background:${colorHex(c)+'22'};border:1px solid ${colorHex(c)+'44'};color:${colorHex(c)};font-size:11px">
+          <span style="width:8px;height:8px;border-radius:50%;background:${colorHex(c)};display:inline-block;margin-right:4px"></span>${c}
+        </span>`).join('')}
+      </div>
+    </div>` : ''}
+
+    ${item.occasions.length ? `
+    <div class="detail-section">
+      <div class="detail-section-title">场合</div>
+      <div class="tag-row">${item.occasions.map(o => `<span class="pill pill-accent" style="font-size:11px">${o}</span>`).join('')}</div>
+    </div>` : ''}
+
+    ${item.seasons.length ? `
+    <div class="detail-section">
+      <div class="detail-section-title">季节</div>
+      <div class="tag-row">${item.seasons.map(s => `<span class="pill pill-inactive" style="font-size:11px">${s}</span>`).join('')}</div>
+    </div>` : ''}
+
+    ${relatedLogs.length ? `
+    <div class="detail-section">
+      <div class="detail-section-title">穿着记录</div>
+      <div class="wear-timeline">
+        ${relatedLogs.map(log => {
+          const d = new Date(log.date+'T12:00:00');
+          const other = log.itemIds.filter(i=>i!==id).map(i=>getItem(i)?.emoji||'').join('');
+          return `<div class="wear-entry" onclick="viewLog('${log.id}')">
+            <div class="wear-entry-date">${(d.getMonth()+1)}月${d.getDate()}日</div>
+            <div class="wear-entry-items">${item.emoji} ${other}</div>
+            <div class="wear-entry-occ">${log.occasion||''}</div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>` : `
+    <div class="detail-section">
+      <div style="text-align:center;padding:16px;color:var(--text3);font-size:13px">还没有穿过这件衣物 — 快穿上吧！</div>
+    </div>`}
+
+    <div class="detail-actions">
+      <div class="action-btn action-edit" onclick="openEditClothingSheet('${id}')">编辑</div>
+      <div class="action-btn action-archive" onclick="archiveItem('${id}')">${item.archived ? '取消归档' : '归档'}</div>
+      <div class="action-btn action-delete" onclick="deleteItem('${id}')">删除</div>
+    </div>
+  </div>`;
+  showDetail(html, () => { if(currentTab===1) renderCloset(); });
+}
+
+function archiveItem(id) {
+  const item = getItem(id);
+  openConfirm(
+    item.archived ? '取消归档' : '归档衣物',
+    item.archived ? '将该衣物重新移回衣橱。' : '归档后该衣物不在衣橱展示，但历史记录保留。',
+    item.archived ? '取消归档' : '确认归档',
+    () => {
+      item.archived = !item.archived;
+      saveDB();
+      showToast(item.archived ? '已归档' : '已取消归档');
+      goBack();
+      if (currentTab === 1) renderCloset();
+    }, false
+  );
+}
+
+function deleteItem(id) {
+  const item = getItem(id);
+  openConfirm('删除衣物', `"${item.name}" 删除后不可恢复，相关日志记录将保留。`, '确认删除', () => {
+    db.items = db.items.filter(i => i.id !== id);
+    db.logs.forEach(l => { l.itemIds = l.itemIds.filter(i => i !== id); });
+    saveDB();
+    showToast('✅ 已删除');
+    goBack();
+    if (currentTab === 1) renderCloset();
+  });
+}
+
+// ── LOG DETAIL ───────────────────────
+function viewLog(id) {
+  const log = db.logs.find(l => l.id === id);
+  if (!log) return;
+  const d = new Date(log.date+'T12:00:00');
+  const weekDays = ['日','一','二','三','四','五','六'];
+  const items = log.itemIds.map(id => getItem(id)).filter(Boolean);
+
+  const html = `
+  <div>
+    <div style="position:relative;padding:14px 20px 0;display:flex;align-items:center;gap:12px">
+      <div style="width:34px;height:34px;border-radius:50%;background:var(--surf3);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;border:1px solid var(--border2)" onclick="goBack()">←</div>
+      <div>
+        <div style="font-family:var(--font-serif);font-size:20px;font-weight:700">${(d.getMonth()+1)}月${d.getDate()}日 星期${weekDays[d.getDay()]}</div>
+        <div style="display:flex;gap:6px;margin-top:4px">
+          ${log.occasion ? `<span class="pill pill-accent" style="font-size:10px;padding:3px 8px">${log.occasion}</span>` : ''}
+          ${log.weather  ? `<span class="pill pill-green"  style="font-size:10px;padding:3px 8px">${log.weather}</span>`  : ''}
+        </div>
+      </div>
+    </div>
+
+    <div style="padding:16px 20px">
+      <div style="margin-bottom:12px;font-size:10px;color:var(--text3);letter-spacing:1.5px;text-transform:uppercase">本日单品 ${items.length} 件</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+        ${items.map(item => `
+          <div style="cursor:pointer" onclick="viewClothing('${item.id}')">
+            <div style="aspect-ratio:1;border-radius:14px;background:${itemBg(item)};display:flex;align-items:center;justify-content:center;font-size:40px;margin-bottom:6px">${item.emoji}</div>
+            <div style="font-size:11px;font-weight:600;text-align:center">${item.name}</div>
+            <div style="font-size:9px;color:var(--text3);text-align:center;margin-top:1px">${item.category}</div>
+          </div>`).join('')}
+        ${items.length === 0 ? '<div style="grid-column:1/-1;text-align:center;color:var(--text3);font-size:13px;padding:20px 0">暂无单品</div>' : ''}
+      </div>
+
+      ${log.note ? `
+      <div style="margin-top:16px;padding:12px;background:var(--surf2);border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;color:var(--text2)">
+        💬 ${log.note}
+      </div>` : ''}
+
+      <div style="display:flex;gap:8px;margin-top:16px">
+        <div class="action-btn action-delete" style="flex:none;padding:10px 20px" onclick="deleteLog('${id}')">删除日志</div>
+      </div>
+    </div>
+  </div>`;
+  showDetail(html, () => { if(currentTab===2) renderJournal(); });
+}
+
+function deleteLog(id) {
+  openConfirm('删除日志', '删除后不可恢复。', '确认删除', () => {
+    db.logs = db.logs.filter(l => l.id !== id);
+    saveDB();
+    showToast('✅ 日志已删除');
+    goBack();
+    if (currentTab === 0) renderHome();
+    if (currentTab === 2) renderJournal();
+  });
+}
+
+// ── JOURNAL ─────────────────────────
+let calYear, calMonth, calSelected;
+{
+  const now = new Date();
+  calYear  = now.getFullYear();
+  calMonth = now.getMonth();
+  calSelected = fmtDate(now);
+}
+
+function renderJournal() {
+  renderCalendar();
+  renderDayLogs();
+}
+
+function calNav(dir) {
+  calMonth += dir;
+  if (calMonth < 0)  { calMonth = 11; calYear--; }
+  if (calMonth > 11) { calMonth = 0;  calYear++; }
+  renderCalendar();
+}
+
+function renderCalendar() {
+  const monthNames = ['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
+  document.getElementById('calTitle').textContent = `${calYear}年 ${monthNames[calMonth]}`;
+
+  const logDates = new Set(db.logs.map(l => l.date));
+  const today = fmtDate(new Date());
+  const firstDay = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth+1, 0).getDate();
+
+  let html = '';
+  for (let i = 0; i < firstDay; i++) html += `<div class="cal-day cal-empty"></div>`;
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateStr = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const hasLog = logDates.has(dateStr);
+    const isToday = dateStr === today;
+    const isSel = dateStr === calSelected;
+    const cls = [
+      'cal-day',
+      isSel ? 'cal-selected' : (isToday ? 'cal-today' : ''),
+      hasLog && !isSel ? 'cal-has-log' : '',
+    ].filter(Boolean).join(' ');
+    html += `<div class="${cls}" onclick="selectCalDay('${dateStr}')">${d}</div>`;
+  }
+  document.getElementById('calGrid').innerHTML = html;
+
+  const d = new Date(calSelected+'T12:00:00');
+  const weekDays = ['日','一','二','三','四','五','六'];
+  document.getElementById('journalDateTitle').textContent =
+    `${d.getMonth()+1}月${d.getDate()}日 星期${weekDays[d.getDay()]}`;
+}
+
+function selectCalDay(dateStr) {
+  calSelected = dateStr;
+  renderCalendar();
+  renderDayLogs();
+}
+
+function renderDayLogs() {
+  const logs = db.logs.filter(l => l.date === calSelected);
+  const container = document.getElementById('journalDayLogs');
+
+  if (logs.length === 0) {
+    container.innerHTML = `<div class="no-log-hint">
+      <span>📭</span>
+      这天还没有穿搭记录，去打卡吧！
+    </div>`;
+    return;
+  }
+
+  container.innerHTML = logs.map(log => {
+    const items = log.itemIds.map(id => getItem(id)).filter(Boolean);
+    return `<div class="journal-log-card" onclick="viewLog('${log.id}')">
+      <div class="journal-log-top">
+        <div style="display:flex;gap:6px">
+          ${log.occasion ? `<span class="pill pill-accent" style="font-size:9px;padding:3px 8px">${log.occasion}</span>` : ''}
+          ${log.weather  ? `<span class="pill pill-green" style="font-size:9px;padding:3px 8px">${log.weather}</span>` : ''}
+        </div>
+        <span style="font-size:11px;color:var(--text3)">›</span>
+      </div>
+      <div class="journal-thumb-row">
+        ${items.map(it => `<div class="journal-thumb">${it.emoji}</div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── STATS ────────────────────────────
+let statsTab = 0;
+const STATS_TABS = ['穿着排行','性价比','趋势','利用率'];
+
+function renderStats() {
+  document.getElementById('statsTabs').innerHTML = STATS_TABS.map((t,i) =>
+    `<div class="pill ${i===statsTab?'pill-active':'pill-inactive'}" onclick="setStatsTab(${i})">${t}</div>`
+  ).join('');
+  const content = document.getElementById('statsContent');
+  if (statsTab === 0) content.innerHTML = renderFreq();
+  if (statsTab === 1) content.innerHTML = renderCPW();
+  if (statsTab === 2) content.innerHTML = renderTrend();
+  if (statsTab === 3) content.innerHTML = renderUtil();
+}
+
+function setStatsTab(i) { statsTab = i; renderStats(); }
+
+function renderFreq() {
+  const active = db.items.filter(i => !i.archived);
+  const sorted = [...active].sort((a,b) => wearCount(b.id) - wearCount(a.id));
+  const maxW = wearCount(sorted[0]?.id || '') || 1;
+  const medals = ['gold','silver','bronze'];
+  return `
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:0 16px 14px">
+    <div class="stat-card"><div class="stat-emoji">👗</div><div class="stat-val">${active.length}</div><div class="stat-lbl">总件数</div></div>
+    <div class="stat-card"><div class="stat-emoji">✅</div><div class="stat-val">${active.filter(i=>wearCount(i.id)>0).length}</div><div class="stat-lbl">已穿过</div></div>
+    <div class="stat-card"><div class="stat-emoji">🔥</div><div class="stat-val">${wearCount(sorted[0]?.id||'')}</div><div class="stat-lbl">最多穿</div></div>
+  </div>
+  <div style="margin:0 16px 6px" class="section-title">穿着排行榜</div>
+  <div class="rank-card">
+    ${sorted.slice(0,10).map((item,i) => {
+      const w = wearCount(item.id);
+      const pct = Math.round(w/maxW*100);
+      return `<div class="rank-row" onclick="viewClothing('${item.id}')">
+        <div class="rank-num ${medals[i]||''}">${i+1}</div>
+        <div class="rank-thumb">${item.emoji}</div>
+        <div class="rank-info">
+          <div class="rank-name">${item.name}</div>
+          <div class="rank-sub">${item.brand||''} · ${item.category}</div>
+        </div>
+        <div class="rank-right">
+          <div class="rank-bar-bg"><div class="rank-bar-fill" style="width:${pct}%"></div></div>
+          <div class="rank-count">${w}</div>
+        </div>
+      </div>`;
+    }).join('')}
+    ${sorted.length===0?'<div style="text-align:center;padding:24px;color:var(--text3);font-size:13px">还没有数据</div>':''}
+  </div>`;
+}
+
+function renderCPW() {
+  const eligible = db.items.filter(i => !i.archived && i.price && wearCount(i.id) > 0);
+  const sorted = [...eligible].sort((a,b) => parseFloat(cpw(a)) - parseFloat(cpw(b)));
+  return `
+  <div style="margin:0 16px 14px;background:var(--surf2);border:1px solid var(--border);border-radius:var(--radius);padding:14px">
+    <div style="font-size:12px;color:var(--text3);margin-bottom:4px">性价比 = 购买价格 ÷ 穿着次数</div>
+    <div style="font-size:11px;color:var(--text3)">数字越小，说明这件衣服的使用价值越高</div>
+  </div>
+  <div class="rank-card">
+    ${sorted.slice(0,10).map((item,i) => {
+      const w = wearCount(item.id);
+      const c = cpw(item);
+      const color = parseFloat(c) < 50 ? 'var(--green)' : parseFloat(c) < 150 ? 'var(--accent)' : 'var(--orange)';
+      return `<div class="rank-row" onclick="viewClothing('${item.id}')">
+        <div class="rank-num ${['gold','silver','bronze'][i]||''}">${i+1}</div>
+        <div class="rank-thumb">${item.emoji}</div>
+        <div class="rank-info">
+          <div class="rank-name">${item.name}</div>
+          <div class="rank-sub">¥${item.price} ÷ ${w}次</div>
+        </div>
+        <div style="font-family:var(--font-serif);font-size:16px;font-weight:700;color:${color}">¥${c}</div>
+      </div>`;
+    }).join('')}
+    ${sorted.length===0?'<div style="text-align:center;padding:24px;color:var(--text3);font-size:13px">记录穿着后会自动计算</div>':''}
+  </div>`;
+}
+
+function renderTrend() {
+  // Last 6 months
+  const now = new Date();
+  const months = [];
+  for (let i=5; i>=0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth()-i, 1);
+    months.push({ year: d.getFullYear(), month: d.getMonth(), label: `${d.getMonth()+1}月` });
+  }
+  const counts = months.map(m => db.logs.filter(l => {
+    const d = new Date(l.date+'T12:00:00');
+    return d.getFullYear()===m.year && d.getMonth()===m.month;
+  }).length);
+  const maxC = Math.max(...counts, 1);
+  return `
+  <div class="bar-chart-card card card-pad">
+    <div class="chart-title">月度打卡次数（近6个月）</div>
+    <div class="bar-chart">
+      ${months.map((m,i) => `
+        <div class="bar-col">
+          <div class="bar-val">${counts[i]||''}</div>
+          <div class="bar-fill" style="height:${Math.max(counts[i]/maxC*74,4)}px"></div>
+          <div class="bar-lbl">${m.label}</div>
+        </div>`).join('')}
+    </div>
+  </div>
+  <div class="bar-chart-card card card-pad" style="margin-top:0">
+    <div class="chart-title">各分类占比</div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px">
+      ${['上装','下装','外套','连衣裙','鞋靴','配饰','包包','其他'].map(cat => {
+        const cnt = db.items.filter(i=>!i.archived&&i.category===cat).length;
+        const total = db.items.filter(i=>!i.archived).length || 1;
+        const pct = Math.round(cnt/total*100);
+        if (!cnt) return '';
+        return `<div>
+          <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px">
+            <span>${cat}</span><span style="color:var(--text3)">${cnt}件 ${pct}%</span>
+          </div>
+          <div style="height:5px;background:var(--surf3);border-radius:3px;overflow:hidden">
+            <div style="height:100%;width:${pct}%;background:var(--accent);border-radius:3px;transition:width .6s ease"></div>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
+
+function renderUtil() {
+  const active = db.items.filter(i=>!i.archived);
+  const worn   = active.filter(i=>wearCount(i.id)>0);
+  const pct    = active.length ? Math.round(worn.length/active.length*100) : 0;
+  const circumference = 201;
+  const offset = circumference - (pct/100)*circumference;
+  const now = Date.now();
+  const dormant = active.filter(i => {
+    const days = i.purchaseDate ? Math.floor((now-new Date(i.purchaseDate+'T12:00:00').getTime())/86400000) : 0;
+    return wearCount(i.id)===0 && days>90 && i.price>200;
+  });
+  return `
+  <div class="util-ring-card card card-pad">
+    <div class="util-top">
+      <div class="ring-wrap">
+        <svg class="ring-svg" viewBox="0 0 80 80">
+          <circle class="ring-bg" cx="40" cy="40" r="32"/>
+          <circle class="ring-fill" cx="40" cy="40" r="32" stroke-dashoffset="${offset}"/>
+        </svg>
+        <div class="ring-center"><div class="ring-pct">${pct}%</div><div class="ring-sub">利用率</div></div>
+      </div>
+      <div class="util-stats-col">
+        <div style="font-size:13px;font-weight:600;margin-bottom:6px">衣橱利用率</div>
+        <div class="util-row"><span class="util-lbl">总件数</span><span class="util-val">${active.length} 件</span></div>
+        <div class="util-row"><span class="util-lbl">已穿过</span><span class="util-val" style="color:var(--green)">${worn.length} 件</span></div>
+        <div class="util-row"><span class="util-lbl">未穿过</span><span class="util-val" style="color:var(--orange)">${active.length-worn.length} 件</span></div>
+      </div>
+    </div>
+    <div style="text-align:center;font-size:10px;color:var(--text3)">
+      ${pct>=80?'🎉 衣橱利用率很高，棒！':pct>=50?'继续穿吧，还有更多衣物等待唤醒～':'还有很多宝贝待发现，今天试试新搭配？'}
+    </div>
+  </div>
+  ${dormant.length ? `
+  <div class="dormant-alert">
+    <div class="dormant-title">🌙 沉睡资产预警</div>
+    <div class="dormant-sub">${dormant.length} 件高价单品入手超过 90 天从未穿过</div>
+    <div class="dormant-thumbs">
+      ${dormant.slice(0,5).map(item => `
+        <div class="dormant-item" onclick="viewClothing('${item.id}')">
+          <div class="dormant-thumb">${item.emoji}</div>
+          <div class="dormant-price">¥${item.price}</div>
+        </div>`).join('')}
+    </div>
+  </div>` : ''}
+  ${renderTrend()}`;
+}
+
+// ── SETTINGS ─────────────────────────
+function renderSettings() {
+  const active = db.items.filter(i=>!i.archived);
+  document.getElementById('settingsOverview').innerHTML = `
+    <div class="ov-item"><div class="ov-icon">👗</div><div class="ov-val" style="color:var(--accent)">${active.length}</div><div class="ov-lbl">件衣物</div></div>
+    <div class="ov-item"><div class="ov-icon">📅</div><div class="ov-val" style="color:var(--green)">${db.logs.length}</div><div class="ov-lbl">条日志</div></div>
+    <div class="ov-item"><div class="ov-icon">💾</div><div class="ov-val" style="font-size:13px;color:var(--text2)">本地</div><div class="ov-lbl">存储方式</div></div>`;
+  const prefs = db.prefs;
+  ['toggleHaptics','toggleCPW'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.className = `toggle ${id==='toggleHaptics'?(prefs.haptics?'on':'off'):(prefs.cpw?'on':'off')}`;
+  });
+}
+
+function togglePref(key) {
+  if (key==='haptics') db.prefs.haptics = !db.prefs.haptics;
+  if (key==='cpw')     db.prefs.cpw     = !db.prefs.cpw;
+  saveDB();
+  renderSettings();
+  showToast(key==='haptics' ? (db.prefs.haptics?'触感反馈已开启':'触感反馈已关闭') : (db.prefs.cpw?'已显示成本':'已隐藏成本'));
+}
+
+function confirmClearData() {
+  openConfirm('清空所有数据', '所有衣物、日志、模板将永久删除，无法恢复。', '确认清空', () => {
+    const fresh = defaultData();
+    db.items = []; db.logs = []; db.templates = [];
+    saveDB();
+    showToast('✅ 数据已清空');
+    renderHome(); renderSettings();
+  });
+}
+
+// ── ADD CLOTHING SHEET ───────────────
+let addClothingState = {};
+
+function openAddClothingSheet(prefill) {
+  addClothingState = prefill || {
+    name:'', category:'上装', brand:'', colors:[], occasions:[], seasons:[],
+    price:'', purchaseDate:'', emoji:'👕', note:''
+  };
+  renderAddClothingBody();
+  openSheet('sheetAddClothing');
+}
+
+const EMOJIS_BY_CAT = {
+  '上装':['👕','👚','🧥','👔'], '下装':['👖','🩳'], '外套':['🧥','🥼'],
+  '连衣裙':['👗'], '鞋靴':['👟','👠','👞','👢'], '配饰':['💍','⌚','🧣','🧤'],
+  '包包':['👜','🎒','👝'], '其他':['🧶','🩲','🩱'],
+};
+
+function renderAddClothingBody() {
+  const s = addClothingState;
+  const catEmojis = EMOJIS_BY_CAT[s.category] || ['👕'];
+  document.getElementById('addClothingBody').innerHTML = `
+    <!-- Photo / Emoji picker -->
+    <div class="photo-upload" onclick="cycleEmoji()">
+      <div style="font-size:52px">${s.emoji}</div>
+      <div class="upload-txt" style="position:relative;z-index:1">点击切换图标</div>
+      <div class="upload-sub" style="position:relative;z-index:1">（照片上传功能 v1.1 提供）</div>
+    </div>
+
+    <!-- Name & Brand -->
+    <div class="form-section">
+      <div class="form-section-label">基本信息</div>
+      <div class="form-group">
+        <div class="form-row">
+          <span class="form-label">名称 *</span>
+          <input class="form-input" id="acName" placeholder="例：白色宽松T恤" value="${s.name}" oninput="addClothingState.name=this.value">
+        </div>
+        <div class="form-row">
+          <span class="form-label">品牌</span>
+          <input class="form-input" id="acBrand" placeholder="例：UNIQLO" value="${s.brand}" oninput="addClothingState.brand=this.value">
+        </div>
+      </div>
+    </div>
+
+    <!-- Category -->
+    <div class="form-section">
+      <div class="form-section-label">分类</div>
+      <div class="form-group">
+        <div class="multi-select">
+          ${['上装','下装','外套','连衣裙','鞋靴','配饰','包包','其他'].map(c =>
+            `<div class="multi-opt ${s.category===c?'selected':''}" onclick="setAddCat('${c}')">${c}</div>`
+          ).join('')}
+        </div>
+      </div>
+    </div>
+
+    <!-- Color -->
+    <div class="form-section">
+      <div class="form-section-label">颜色（可多选）</div>
+      <div class="form-group">
+        <div class="color-picker">
+          ${['白色','黑色','灰色','红色','蓝色','绿色','黄色','粉色','紫色','棕色','米色','橙色','花纹'].map(c =>
+            `<div class="color-option ${s.colors.includes(c)?'selected':''}" onclick="toggleColor('${c}')">${c}</div>`
+          ).join('')}
+        </div>
+      </div>
+    </div>
+
+    <!-- Occasions -->
+    <div class="form-section">
+      <div class="form-section-label">场合（可多选）</div>
+      <div class="form-group">
+        <div class="multi-select">
+          ${['通勤','休闲','运动','正式','居家','约会','出行'].map(o =>
+            `<div class="multi-opt ${s.occasions.includes(o)?'selected':''}" onclick="toggleOccasion('${o}')">${o}</div>`
+          ).join('')}
+        </div>
+      </div>
+    </div>
+
+    <!-- Seasons -->
+    <div class="form-section">
+      <div class="form-section-label">季节（可多选）</div>
+      <div class="form-group">
+        <div class="multi-select">
+          ${['春','夏','秋','冬'].map(s2 =>
+            `<div class="multi-opt ${s.seasons.includes(s2)?'selected':''}" onclick="toggleSeason('${s2}')">${s2}</div>`
+          ).join('')}
+        </div>
+      </div>
+    </div>
+
+    <!-- Purchase info -->
+    <div class="form-section">
+      <div class="form-section-label">购买信息</div>
+      <div class="form-group">
+        <div class="form-row">
+          <span class="form-label">价格（¥）</span>
+          <input class="form-input" type="number" placeholder="0" value="${s.price}" oninput="addClothingState.price=this.value">
+        </div>
+        <div class="form-row">
+          <span class="form-label">购买日期</span>
+          <input class="form-input" type="date" value="${s.purchaseDate}" oninput="addClothingState.purchaseDate=this.value" style="color-scheme:dark">
+        </div>
+      </div>
+    </div>
+
+    <!-- Note -->
+    <div class="form-section">
+      <div class="form-section-label">备注</div>
+      <div class="form-group">
+        <div class="form-row"><textarea placeholder="写点什么…" style="flex:1;background:none;border:none;outline:none;resize:none;font-size:13px;color:var(--text);caret-color:var(--accent);min-height:60px;width:100%;line-height:1.5" oninput="addClothingState.note=this.value">${s.note}</textarea></div>
+      </div>
+    </div>
+    <div style="height:4px"></div>`;
+}
+
+let emojiIdx = 0;
+function cycleEmoji() {
+  const s = addClothingState;
+  const arr = EMOJIS_BY_CAT[s.category] || ['👕'];
+  emojiIdx = (emojiIdx + 1) % arr.length;
+  s.emoji = arr[emojiIdx];
+  renderAddClothingBody();
+}
+function setAddCat(cat) {
+  addClothingState.category = cat;
+  emojiIdx = 0;
+  addClothingState.emoji = (EMOJIS_BY_CAT[cat]||['👕'])[0];
+  renderAddClothingBody();
+}
+function toggleColor(c)   { toggle(addClothingState.colors, c);    renderAddClothingBody(); }
+function toggleOccasion(o){ toggle(addClothingState.occasions, o); renderAddClothingBody(); }
+function toggleSeason(s)  { toggle(addClothingState.seasons, s);   renderAddClothingBody(); }
+function toggle(arr, val) {
+  const idx = arr.indexOf(val);
+  if (idx>-1) arr.splice(idx,1); else arr.push(val);
+}
+
+function openEditClothingSheet(id) {
+  const item = getItem(id);
+  if (!item) return;
+  addClothingState = { ...item, _editId: id };
+  renderAddClothingBody();
+  document.querySelector('#sheetAddClothing .sheet-title').textContent = '编辑衣物';
+  openSheet('sheetAddClothing');
+}
+
+function saveClothing() {
+  const s = addClothingState;
+  if (!s.name.trim()) { showToast('⚠️ 请输入衣物名称'); return; }
+  if (s._editId) {
+    const item = getItem(s._editId);
+    Object.assign(item, {
+      name: s.name.trim(), category: s.category, brand: s.brand,
+      colors: s.colors, occasions: s.occasions, seasons: s.seasons,
+      price: s.price ? parseFloat(s.price) : null,
+      purchaseDate: s.purchaseDate, emoji: s.emoji, note: s.note,
+    });
+    showToast('✅ 已保存');
+  } else {
+    const newItem = {
+      id: 'c' + Date.now(), name: s.name.trim(), category: s.category, brand: s.brand,
+      colors: s.colors.length ? s.colors : ['白色'],
+      occasions: s.occasions, seasons: s.seasons,
+      price: s.price ? parseFloat(s.price) : null,
+      purchaseDate: s.purchaseDate, emoji: s.emoji,
+      archived: false, createdAt: Date.now(), note: s.note,
+    };
+    db.items.unshift(newItem);
+    showToast('✅ 衣物已添加');
+  }
+  saveDB();
+  closeSheet('sheetAddClothing');
+  document.querySelector('#sheetAddClothing .sheet-title').textContent = '添加衣物';
+  if (currentTab === 1) renderCloset();
+  if (currentTab === 0) renderHome();
+  if (detailStack.length) {
+    // Refresh detail if editing
+    viewClothing(s._editId || '');
+  }
+}
+
+// ── ADD LOG SHEET ────────────────────
+let addLogState = {};
+
+function openAddLogSheet(prefillDate) {
+  const today = prefillDate || calSelected || todayStr();
+  addLogState = { date: today, occasion: '', weather: '', itemIds: [], note: '' };
+  renderAddLogBody();
+  openSheet('sheetAddLog');
+}
+
+function renderAddLogBody() {
+  const s = addLogState;
+  const active = db.items.filter(i => !i.archived);
+  document.getElementById('addLogBody').innerHTML = `
+    <!-- Date -->
+    <div class="form-section">
+      <div class="form-section-label">日期</div>
+      <div class="form-group">
+        <div class="form-row">
+          <input class="form-input" type="date" value="${s.date}" style="color-scheme:dark;text-align:left" oninput="addLogState.date=this.value">
+        </div>
+      </div>
+    </div>
+
+    <!-- Occasion -->
+    <div class="form-section">
+      <div class="form-section-label">场合</div>
+      <div class="form-group">
+        <div class="multi-select">
+          ${['通勤','休闲','运动','正式','居家','约会','出行'].map(o =>
+            `<div class="multi-opt ${s.occasion===o?'selected':''}" onclick="setLogOcc('${o}')">${o}</div>`
+          ).join('')}
+        </div>
+      </div>
+    </div>
+
+    <!-- Weather -->
+    <div class="form-section">
+      <div class="form-section-label">天气</div>
+      <div class="form-group">
+        <div class="multi-select">
+          ${['晴天','阴雨','寒冷','炎热'].map(w =>
+            `<div class="multi-opt ${s.weather===w?'selected':''}" onclick="setLogWeather('${w}')">${w}</div>`
+          ).join('')}
+        </div>
+      </div>
+    </div>
+
+    <!-- Item selector -->
+    <div class="form-section">
+      <div class="form-section-label">选择单品 ${s.itemIds.length ? `<span style="color:var(--accent)">${s.itemIds.length} 件已选</span>` : ''}</div>
+    </div>
+    <div class="selectable-grid">
+      ${active.map(item => {
+        const sel = s.itemIds.includes(item.id);
+        return `<div class="selectable-item" onclick="toggleLogItem('${item.id}')">
+          <div class="selectable-thumb ${sel?'selected':''}">
+            ${item.emoji}
+            <div class="selectable-check">✓</div>
+          </div>
+          <div class="selectable-name">${item.name.length>6?item.name.slice(0,6)+'…':item.name}</div>
+        </div>`;
+      }).join('')}
+      ${active.length===0?'<div style="grid-column:1/-1;text-align:center;padding:20px;color:var(--text3);font-size:12px">先去衣橱添加衣物吧</div>':''}
+    </div>
+
+    <!-- Note -->
+    <div class="form-section">
+      <div class="form-section-label">备注</div>
+      <div class="form-group">
+        <div class="form-row"><textarea placeholder="今天感觉怎么样？" style="flex:1;background:none;border:none;outline:none;resize:none;font-size:13px;color:var(--text);caret-color:var(--accent);min-height:60px;width:100%;line-height:1.5" oninput="addLogState.note=this.value">${s.note}</textarea></div>
+      </div>
+    </div>
+    <div style="height:4px"></div>`;
+}
+
+function setLogOcc(o)     { addLogState.occasion = addLogState.occasion===o?'':o; renderAddLogBody(); }
+function setLogWeather(w) { addLogState.weather  = addLogState.weather===w?'':w;  renderAddLogBody(); }
+function toggleLogItem(id){ toggle(addLogState.itemIds, id); renderAddLogBody(); }
+
+function saveLog() {
+  const s = addLogState;
+  if (!s.date) { showToast('⚠️ 请选择日期'); return; }
+  if (s.itemIds.length === 0) { showToast('⚠️ 至少选择一件单品'); return; }
+  // Check dupe
+  const existing = db.logs.find(l => l.date === s.date);
+  if (existing) {
+    openConfirm('日期重复', `${s.date} 已有穿搭记录，确定要再添加一条吗？`, '添加', doSaveLog, false);
+  } else {
+    doSaveLog();
+  }
+}
+
+function doSaveLog() {
+  const s = addLogState;
+  const newLog = {
+    id: 'l' + Date.now(), date: s.date, occasion: s.occasion,
+    weather: s.weather, itemIds: [...s.itemIds], note: s.note,
+  };
+  db.logs.unshift(newLog);
+  saveDB();
+  closeSheet('sheetAddLog');
+  showToast('✅ 穿搭已记录');
+  if (currentTab === 0) renderHome();
+  if (currentTab === 2) { calSelected = s.date; renderJournal(); }
+}
+
+// ── INIT ─────────────────────────────
+renderHome();
+
+</script>
+</body>
+</html>
